@@ -13,3 +13,11 @@ SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="0451", ENV{ID_MODEL_ID}=="bef3", ENV{ID_US
 # commands for ~20 s at boot and on every hotplug, stealing the dongle's
 # replies and frames while droneid-go is using it.
 SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="0451", ENV{ID_MODEL_ID}=="bef3", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# Sonoff Zigbee 3.0 USB Dongle Plus (CP2102N, 10c4:ea60). Matched by product
+# name as well, because plenty of unrelated hardware uses the same USB chip.
+# /dev/sniffle0 lets "-ble auto" find it first, whatever its ttyUSB number.
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="10c4", ENV{ID_MODEL_ID}=="ea60", ENV{ID_MODEL}=="*[Ss]onoff*", SYMLINK+="sniffle0", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# CatSniffer (1209:babb): keep ModemManager off all of its ports.
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="1209", ENV{ID_MODEL_ID}=="babb", ENV{ID_MM_DEVICE_IGNORE}="1"

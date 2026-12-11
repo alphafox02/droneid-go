@@ -218,13 +218,35 @@ else
     fi
 fi
 
-# Install udev rule for stable TI XDS110 Sniffle dongle naming.
-# Creates /dev/sniffle-ti0 for TI dongles (VID:PID 0451:bef3, interface 00).
+# Keep gpsd off the Sonoff BLE dongle. Some gpsd rules files claim its USB chip
+# (10c4:ea60) as a GPS: gpsd then opens the dongle, and the /dev/gpsN link it
+# creates makes droneid-go skip it. If that line is active, install a copy of
+# the rules in /etc with only that line turned off. udev uses the /etc copy in
+# place of the system one, and every other GPS (u-blox etc.) still matches.
+disable_gpsd_sonoff_rule() {
+    local rules name src
+    for rules in /lib/udev/rules.d/*gpsd*.rules; do
+        [ -f "$rules" ] || continue
+        name=$(basename "$rules")
+        src="$rules"
+        [ -f "/etc/udev/rules.d/$name" ] && src="/etc/udev/rules.d/$name"
+        if grep -qiE '^[^#]*10c4.*ea60' "$src"; then
+            info "Keeping gpsd off the Sonoff BLE dongle (/etc/udev/rules.d/$name)..."
+            sed -E '/^[^#]*10c4.*ea60/I s/^/#/' "$src" > "/etc/udev/rules.d/.$name.new"
+            chmod 644 "/etc/udev/rules.d/.$name.new"
+            mv "/etc/udev/rules.d/.$name.new" "/etc/udev/rules.d/$name"
+        fi
+    done
+}
+disable_gpsd_sonoff_rule || warn "Could not update the gpsd udev rules"
+
+# Install udev rules for stable BLE dongle naming: /dev/sniffle-ti0 for TI
+# (VID:PID 0451:bef3, interface 00) and /dev/sniffle0 for Sonoff.
 # Reloading the rules is always safe. Only re-trigger TTY uevents when the
 # service isn't running — a live droneid-go holds the serial dongles open, and
 # droneid-go falls back to probing if the symlink is absent anyway.
 if [ -f "$SCRIPT_DIR/70-sniffle.rules" ]; then
-    info "Installing udev rule for TI Sniffle dongle (/dev/sniffle-ti0)..."
+    info "Installing udev rules for BLE dongles..."
     cp "$SCRIPT_DIR/70-sniffle.rules" /etc/udev/rules.d/70-sniffle.rules
     udevadm control --reload-rules 2>/dev/null || true
     if [ "$WAS_ACTIVE" != true ]; then
